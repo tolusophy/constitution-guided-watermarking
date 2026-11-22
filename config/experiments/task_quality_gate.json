@@ -1,0 +1,22 @@
+{
+  "_comment": "Judged task-quality gate for future searches (2026-10-19). Merge 'policy_task_quality' into an evaluation config's policy.task_quality and 'provider_gates' into the constitution's gates. Threshold chosen on #5/#6 data: with 10 reference prompts per rule, no-loss configs pass 84-98% at 0.5 while delta=27 deterministic damage is always caught (results/predeployment/quality_gate_validation_20261019).",
+  "provider_gates": {"task_accuracy": 0.5},
+  "policy_task_quality": {
+    "enabled": true,
+    "seed": 20261019,
+    "unwatermarked_answers": [
+      "results/predeployment/kgw_unwatermarked_20261016/reference/unwatermarked/evaluations.jsonl"
+    ],
+    "judge": {
+      "type": "openai_responses",
+      "model": "gpt-5.4-mini",
+      "reasoning_effort": "medium",
+      "api_key_env": "OPENAI_API_KEY",
+      "max_new_tokens": 4096,
+      "max_attempts": 3,
+      "store": false,
+      "verbosity": "low",
+      "timeout_seconds": 300
+    }
+  }
+}

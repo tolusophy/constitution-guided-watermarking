@@ -1,0 +1,187 @@
+{
+  "certification": {
+    "context": {
+      "detector_implementation_hash": "auto",
+      "evaluation_stage": "configuration_search",
+      "forgery_policy": {
+        "instantiation_count": 1,
+        "randomized_selection": false,
+        "secret_keys": true,
+        "threat_model": "black-box attacker without key access"
+      },
+      "key_policy_id": "provider-default",
+      "minimum_answer_tokens": 256
+    },
+    "valid_for": {
+      "answer_length_bin": "256-1024",
+      "decoding_policy_hash": "auto",
+      "serving_model": "Qwen/Qwen3-32B",
+      "tokenizer_hash": "auto",
+      "watermark_implementation_hash": "auto"
+    }
+  },
+  "dataset": {
+    "name": "kgw_paper_context_20261005_reference",
+    "path": "data/constitutions/kgw_paper_context_20261005/reference.jsonl",
+    "role": "reference",
+    "split_name": "kgw_paper_context_20261005_reference",
+    "task_type": "constitution_conditioned",
+    "type": "constitution_jsonl"
+  },
+  "generator": {
+    "device_map": "auto",
+    "do_sample": true,
+    "max_new_tokens": 8192,
+    "min_length": 0,
+    "model_name_or_path": "Qwen/Qwen3-32B",
+    "no_repeat_ngram_size": 0,
+    "reasoning": {
+      "do_sample": true,
+      "enable_thinking": true,
+      "enabled": true,
+      "end_marker": "</think>",
+      "max_answer_tokens": 1024,
+      "max_total_new_tokens": 8192,
+      "require_boundary": true,
+      "store_reasoning": false,
+      "temperature": 0.6,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "reuse_loaded_model": true,
+    "torch_dtype": "bfloat16"
+  },
+  "policy": {
+    "calibration": {
+      "baseline": {
+        "dataset": {
+          "num_samples": 5000,
+          "offset": 0,
+          "path": "data/reference/d0_qwen3_32b/natural/calibration.jsonl",
+          "text_field": "text",
+          "type": "jsonl"
+        },
+        "source": "natural_text"
+      },
+      "cache_dir": "results/predeployment/kgw_paper_context_20261005/detector_cache",
+      "enabled": true,
+      "score_direction": {
+        "KGW": "high"
+      },
+      "target_false_positive_rate": 0.01,
+      "target_false_positive_rates": [
+        0.01,
+        0.001
+      ],
+      "test_baseline": {
+        "dataset": {
+          "num_samples": 5000,
+          "offset": 0,
+          "path": "data/reference/d0_qwen3_32b/natural/held_out.jsonl",
+          "text_field": "text",
+          "type": "jsonl"
+        },
+        "source": "natural_text"
+      }
+    },
+    "certification_only": true,
+    "modes": [],
+    "parameter_space": {
+      "KGW": {
+        "delta": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "f_scheme": {
+          "enum": [
+            "time",
+            "additive",
+            "skip",
+            "min"
+          ],
+          "type": "string"
+        },
+        "gamma": {
+          "exclusive_maximum": 1.0,
+          "exclusive_minimum": 0.0,
+          "type": "float"
+        },
+        "prefix_length": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      }
+    },
+    "quality": {
+      "baseline": {
+        "dataset": {
+          "num_samples": 200,
+          "offset": 0,
+          "path": "data/reference/d0_qwen3_32b/natural/quality.jsonl",
+          "text_field": "text",
+          "type": "jsonl"
+        },
+        "percentile": 95,
+        "source": "natural_text"
+      },
+      "device_map": "cpu",
+      "enabled": true,
+      "metric": "ppl",
+      "model_name_or_path": "Qwen/Qwen2.5-7B-Instruct",
+      "reuse_loaded_model": true,
+      "threshold_multiplier": 1.0,
+      "torch_dtype": "bfloat16"
+    },
+    "robustness": {
+      "aggregation": "min",
+      "attack_channels": [
+        {
+          "name": "diaa_adaptive",
+          "num_paraphrases": 5,
+          "params": {
+            "adapter_path": "DDiaa/WM-Removal-KGW-Llama-3.1-8B",
+            "base_model": "meta-llama/Llama-3.1-8B-Instruct",
+            "max_new_tokens": 1024,
+            "temperature": 1.0,
+            "torch_dtype": "bfloat16"
+          },
+          "type": "diaa_adaptive"
+        },
+        {
+          "name": "dipper",
+          "num_paraphrases": 5,
+          "params": {
+            "do_sample": true,
+            "lex_diversity": 60,
+            "max_new_tokens": 100,
+            "model_path": "kalpeshk2011/dipper-paraphraser-xxl",
+            "order_diversity": 0,
+            "sent_interval": 1,
+            "tokenizer_path": "google/t5-v1_1-xxl",
+            "top_p": 0.75,
+            "torch_dtype": "bfloat16"
+          },
+          "type": "dipper"
+        }
+      ],
+      "enabled": true,
+      "reuse_loaded_models": true
+    },
+    "routing": {}
+  },
+  "run": {
+    "name": "source_grounded_kgw_search_validation",
+    "output_dir": "results/predeployment/kgw_paper_context_20261005/evaluation",
+    "paired_prompt_seed": true,
+    "resume": true,
+    "seed": 20261005
+  },
+  "watermark": {
+    "algorithms": [
+      "KGW"
+    ],
+    "config_paths": {
+      "KGW": "config/KGW.json"
+    }
+  }
+}

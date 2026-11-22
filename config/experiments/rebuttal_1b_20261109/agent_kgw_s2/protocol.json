@@ -1,0 +1,104 @@
+{
+  "algorithms": [
+    {
+      "config_paths": [
+        "config/KGW_repetition_aware.json"
+      ],
+      "name": "KGW",
+      "paper_paths": [
+        "watermark/kgw/papers/arxiv_2301_10226/main.tex"
+      ],
+      "source_paths": [
+        "watermark/kgw/kgw.py",
+        "watermark/kgw/__init__.py",
+        "watermark/base.py"
+      ]
+    }
+  ],
+  "datasets": {
+    "reference": {
+      "path": "data/constitutions/kgw_compact_20260908/reference.jsonl",
+      "role": "reference",
+      "split_name": "compact_reference"
+    },
+    "test": {
+      "path": "data/constitutions/kgw_compact_20260908/test.jsonl",
+      "role": "test",
+      "split_name": "compact_test"
+    }
+  },
+  "fixed_baselines": [
+    {
+      "algorithm": "KGW",
+      "name": "fixed_kgw_gamma025_delta4_ctx3",
+      "parameters": {
+        "delta": 4,
+        "f_scheme": "time",
+        "gamma": 0.25,
+        "prefix_length": 3
+      }
+    },
+    {
+      "algorithm": "KGW",
+      "name": "fixed_kgw_gamma05_delta2_ctx1",
+      "parameters": {
+        "delta": 2,
+        "f_scheme": "time",
+        "gamma": 0.5,
+        "prefix_length": 1
+      }
+    }
+  ],
+  "max_iterations": 5,
+  "metadata": {
+    "algorithm_pool": [
+      "KGW"
+    ],
+    "best_effort_deployment": "User-authorized research comparison, not production certification.",
+    "fixed_field_reason": "Keep the provider key and calibrated detection operating points fixed. window_scheme=left because this implementation's self window performs a vocabulary-wide permutation per candidate token.",
+    "fixed_fields": {
+      "algorithm_name": "KGW",
+      "hash_key": 15485863,
+      "window_scheme": "left",
+      "z_threshold": 2.326
+    },
+    "parent_run": "kgw_compact_20260908",
+    "provider_model": "Qwen/Qwen3-32B",
+    "reference_evaluation_config": "config/experiments/rebuttal_1b_20261109/agent_kgw_s2/evaluation.json",
+    "reference_per_rule": 10,
+    "selection_note": "Rebuttal suite. Only the 50 reference prompts can influence selection.",
+    "serving_model": "Qwen/Qwen3-1.7B",
+    "suite": "rebuttal_1b_20261109",
+    "test_per_rule": 100
+  },
+  "parameter_spaces": {
+    "KGW": {
+      "delta": {
+        "maximum": 10,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "f_scheme": {
+        "enum": [
+          "time",
+          "additive",
+          "skip",
+          "min"
+        ],
+        "type": "string"
+      },
+      "gamma": {
+        "maximum": 0.5,
+        "minimum": 0.25,
+        "type": "float"
+      },
+      "prefix_length": {
+        "maximum": 4,
+        "minimum": 1,
+        "type": "integer"
+      }
+    }
+  },
+  "restrict_parameters_to_config": true,
+  "rule_scope": "atomic"
+}

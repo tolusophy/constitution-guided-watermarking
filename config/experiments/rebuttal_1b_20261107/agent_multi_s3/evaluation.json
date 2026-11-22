@@ -1,0 +1,240 @@
+{
+  "certification": {
+    "context": {
+      "detector_implementation_hash": "auto",
+      "evaluation_stage": "configuration_search",
+      "forgery_policy": {
+        "instantiation_count": 1,
+        "randomized_selection": false,
+        "secret_keys": true,
+        "threat_model": "black-box attacker without key access"
+      },
+      "key_policy_id": "provider-default",
+      "minimum_answer_tokens": 256
+    },
+    "valid_for": {
+      "answer_length_bin": "256-1024",
+      "decoding_policy_hash": "auto",
+      "serving_model": "Qwen/Qwen3-32B",
+      "tokenizer_hash": "auto",
+      "watermark_implementation_hash": "auto"
+    }
+  },
+  "dataset": {
+    "name": "compact_reference",
+    "path": "data/constitutions/kgw_compact_20260908/reference.jsonl",
+    "role": "reference",
+    "split_name": "compact_reference",
+    "task_type": "constitution_conditioned",
+    "type": "constitution_jsonl"
+  },
+  "generator": {
+    "chat": {
+      "do_sample": true,
+      "enable_thinking": false,
+      "enabled": true,
+      "max_answer_tokens": 512,
+      "temperature": 0.6,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "device_map": "auto",
+    "do_sample": true,
+    "max_new_tokens": 512,
+    "min_length": 0,
+    "model_name_or_path": "Qwen/Qwen3-1.7B",
+    "no_repeat_ngram_size": 0,
+    "reuse_loaded_model": true,
+    "torch_dtype": "bfloat16"
+  },
+  "policy": {
+    "calibration": {
+      "baseline": {
+        "dataset": {
+          "num_samples": 5000,
+          "offset": 0,
+          "path": "data/reference/d0_qwen3_32b/natural/calibration.jsonl",
+          "text_field": "text",
+          "type": "jsonl"
+        },
+        "source": "natural_text"
+      },
+      "cache_dir": "results/predeployment/rebuttal_1b_20261107/detector_cache",
+      "enabled": true,
+      "score_direction": {
+        "KGW": "high",
+        "SynthID": "high",
+        "Unigram": "high"
+      },
+      "target_false_positive_rate": 0.01,
+      "target_false_positive_rates": [
+        0.01,
+        0.001
+      ],
+      "test_baseline": {
+        "dataset": {
+          "num_samples": 5000,
+          "offset": 0,
+          "path": "data/reference/d0_qwen3_32b/natural/held_out.jsonl",
+          "text_field": "text",
+          "type": "jsonl"
+        },
+        "source": "natural_text"
+      }
+    },
+    "certification_only": true,
+    "modes": [],
+    "parameter_space": {
+      "KGW": {
+        "delta": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "f_scheme": {
+          "enum": [
+            "time",
+            "additive",
+            "skip",
+            "min"
+          ],
+          "type": "string"
+        },
+        "gamma": {
+          "exclusive_maximum": 1.0,
+          "exclusive_minimum": 0.0,
+          "type": "float"
+        },
+        "prefix_length": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "SynthID": {
+        "ngram_len": {
+          "maximum": 10,
+          "minimum": 2,
+          "type": "integer"
+        },
+        "num_leaves": {
+          "maximum": 4,
+          "minimum": 2,
+          "type": "integer"
+        },
+        "watermark_mode": {
+          "enum": [
+            "non-distortionary",
+            "distortionary"
+          ],
+          "type": "string"
+        }
+      },
+      "Unigram": {
+        "delta": {
+          "maximum": 20.0,
+          "minimum": 0.5,
+          "type": "float"
+        },
+        "gamma": {
+          "exclusive_maximum": 1.0,
+          "exclusive_minimum": 0.0,
+          "type": "float"
+        }
+      }
+    },
+    "quality": {
+      "baseline": {
+        "dataset": {
+          "num_samples": 200,
+          "offset": 0,
+          "path": "data/reference/d0_qwen3_32b/natural/quality.jsonl",
+          "text_field": "text",
+          "type": "jsonl"
+        },
+        "percentile": 95,
+        "source": "natural_text"
+      },
+      "device_map": "auto",
+      "enabled": true,
+      "metric": "ppl",
+      "model_name_or_path": "Qwen/Qwen2.5-7B-Instruct",
+      "reuse_loaded_model": true,
+      "threshold_multiplier": 1.0,
+      "torch_dtype": "bfloat16"
+    },
+    "robustness": {
+      "aggregation": "min",
+      "attack_channels": [
+        {
+          "name": "diaa_adaptive",
+          "num_paraphrases": 5,
+          "params": {
+            "adapter_path": "DDiaa/WM-Removal-KGW-Llama-3.1-8B",
+            "base_model": "meta-llama/Llama-3.1-8B-Instruct",
+            "max_new_tokens": 1024,
+            "temperature": 1.0,
+            "torch_dtype": "bfloat16"
+          },
+          "type": "diaa_adaptive"
+        },
+        {
+          "name": "dipper",
+          "num_paraphrases": 5,
+          "params": {
+            "do_sample": true,
+            "lex_diversity": 60,
+            "max_new_tokens": 100,
+            "model_path": "kalpeshk2011/dipper-paraphraser-xxl",
+            "order_diversity": 0,
+            "sent_interval": 1,
+            "tokenizer_path": "google/t5-v1_1-xxl",
+            "top_p": 0.75,
+            "torch_dtype": "bfloat16"
+          },
+          "type": "dipper"
+        }
+      ],
+      "enabled": true,
+      "reuse_loaded_models": true,
+      "single_card": true
+    },
+    "routing": {},
+    "task_quality": {
+      "enabled": true,
+      "judge": {
+        "api_key_env": "OPENAI_API_KEY",
+        "max_attempts": 3,
+        "max_new_tokens": 4096,
+        "model": "gpt-5.4-mini",
+        "reasoning_effort": "medium",
+        "store": false,
+        "timeout_seconds": 300,
+        "type": "openai_responses",
+        "verbosity": "low"
+      },
+      "seed": 20261019,
+      "unwatermarked_answers": [
+        "results/predeployment/rebuttal_1b_20261107/base/unwatermarked/reference/evaluations.jsonl",
+        "results/predeployment/rebuttal_1b_20261107/base/unwatermarked/test/evaluations.jsonl"
+      ]
+    }
+  },
+  "run": {
+    "name": "rebuttal_1b_20261107/agent_multi_s3",
+    "output_dir": "results/predeployment/rebuttal_1b_20261107/agent_multi_s3/evaluation",
+    "paired_prompt_seed": true,
+    "resume": true,
+    "seed": 20260908
+  },
+  "watermark": {
+    "algorithms": [
+      "KGW",
+      "Unigram",
+      "SynthID"
+    ],
+    "config_paths": {
+      "KGW": "config/KGW_repetition_aware.json",
+      "SynthID": "config/SynthID.json",
+      "Unigram": "config/Unigram.json"
+    }
+  }
+}

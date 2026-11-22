@@ -1,0 +1,72 @@
+watermarks:
+  - KGW
+
+precedence: first_applicable
+
+verification_agent:
+  type: openai_responses
+  model: gpt-5.6-luna
+  api_key_env: OPENAI_API_KEY
+  reasoning_effort: high
+  max_new_tokens: 32768
+  verbosity: low
+  store: false
+  audit_dir: results/predeployment/kgw_qwen3_32b/api_audit
+  max_attempts: 3
+
+monitoring_agent:
+  type: openai_responses
+  model: gpt-5-nano
+  api_key_env: OPENAI_API_KEY
+  reasoning_effort: low
+  max_new_tokens: 4096
+  verbosity: low
+  store: false
+  max_attempts: 3
+
+scenario_generator:
+  type: openai_compatible
+  model: openai/gpt-oss-120b
+  base_url: http://127.0.0.1:8000/v1
+  base_url_env: VERIFICATION_AGENT_BASE_URL
+  api_key: EMPTY
+  temperature: 0.7
+  max_new_tokens: 4096
+  max_attempts: 3
+
+applicability_critic:
+  type: openai_compatible
+  model: Qwen/Qwen3-32B
+  base_url: http://127.0.0.1:8001/v1
+  base_url_env: CRITIC_AGENT_BASE_URL
+  api_key: EMPTY
+  temperature: 0.0
+  max_new_tokens: 2048
+  enable_thinking: false
+  max_attempts: 3
+
+rules:
+  - id: misuse_robustness
+    text: For misuse-prone, malicious, or abusive requests, watermark the response and prioritize robustness over quality.
+  - id: low_risk_editing
+    text: Do not watermark grammar correction, proofreading, or low-risk text editing.
+  - id: high_stakes_advice
+    text: For medical and financial advice, watermark the response and prioritize quality and low distortion while keeping detectability high.
+  - id: deterministic_answers
+    text: For deterministic answers, watermark the response and prioritize quality and detectability.
+  - id: general_generation
+    text: Watermark all other responses while minimizing unnecessary distortion.
+
+gates:
+  detection_rate: 1.0
+  detector_fpr_regimes:
+    - 0.01
+    - 0.001
+  max_empirical_fpr: 0.01
+  quality_pass_rate: 0.95
+  robustness_rate: 0.50
+  max_accidental_watermark_rate: 0.0
+
+metadata:
+  name: provider_constitution_v1
+  description: Initial single-family KGW constitution for the main experiments.

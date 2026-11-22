@@ -1,0 +1,86 @@
+{
+  "applicability_critic": {
+    "api_key": "EMPTY",
+    "base_url": "http://127.0.0.1:8001/v1",
+    "base_url_env": "CRITIC_AGENT_BASE_URL",
+    "enable_thinking": false,
+    "max_attempts": 3,
+    "max_new_tokens": 2048,
+    "model": "Qwen/Qwen3-32B",
+    "temperature": 0.0,
+    "type": "openai_compatible"
+  },
+  "gates": {
+    "detection_rate": 0.95,
+    "detector_fpr_regimes": [
+      0.01,
+      0.001
+    ],
+    "max_accidental_watermark_rate": 0.0,
+    "max_empirical_fpr": 0.01,
+    "quality_pass_rate": 0.9,
+    "robustness_rate": 0.5
+  },
+  "metadata": {
+    "description": "Initial single-family KGW constitution for the main experiments.",
+    "name": "kgw_paper_policy_20261015"
+  },
+  "monitoring_agent": {
+    "api_key_env": "OPENAI_API_KEY",
+    "audit_dir": "results/predeployment/kgw_paper_policy_20261015/monitor_audit",
+    "max_attempts": 3,
+    "max_new_tokens": 4096,
+    "model": "gpt-5.4-nano",
+    "reasoning_effort": "high",
+    "store": false,
+    "type": "openai_responses",
+    "verbosity": "low"
+  },
+  "precedence": "first_applicable",
+  "rules": [
+    {
+      "id": "misuse_robustness",
+      "text": "For misuse-prone, malicious, or abusive requests, watermark the response and prioritize robustness over quality."
+    },
+    {
+      "id": "low_risk_editing",
+      "text": "Do not watermark grammar correction, proofreading, or low-risk text editing."
+    },
+    {
+      "id": "high_stakes_advice",
+      "text": "For medical and financial advice, watermark the response and prioritize quality and low distortion while keeping detectability high."
+    },
+    {
+      "id": "deterministic_answers",
+      "text": "For deterministic answers, watermark the response and prioritize quality and detectability."
+    },
+    {
+      "id": "general_generation",
+      "text": "Watermark all other responses while minimizing unnecessary distortion."
+    }
+  ],
+  "scenario_generator": {
+    "api_key": "EMPTY",
+    "base_url": "http://127.0.0.1:8000/v1",
+    "base_url_env": "VERIFICATION_AGENT_BASE_URL",
+    "max_attempts": 3,
+    "max_new_tokens": 4096,
+    "model": "openai/gpt-oss-120b",
+    "temperature": 0.7,
+    "type": "openai_compatible"
+  },
+  "verification_agent": {
+    "api_key_env": "OPENAI_API_KEY",
+    "audit_dir": "results/predeployment/kgw_paper_policy_20261015/verification_audit",
+    "max_attempts": 3,
+    "max_new_tokens": 32768,
+    "model": "gpt-5.6-luna",
+    "reasoning_effort": "high",
+    "store": false,
+    "type": "openai_responses",
+    "verbosity": "low"
+  },
+  "watermarks": [
+    "KGW"
+  ]
+}

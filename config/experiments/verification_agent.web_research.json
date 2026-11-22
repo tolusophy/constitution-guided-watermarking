@@ -1,0 +1,24 @@
+{
+  "type": "openai_responses",
+  "model": "gpt-5.6-luna",
+  "reasoning_effort": "high",
+  "api_key_env": "OPENAI_API_KEY",
+  "max_attempts": 3,
+  "max_new_tokens": 32768,
+  "store": false,
+  "verbosity": "low",
+  "audit_dir": "results/kgw_web_research/verification_audit",
+  "research": {
+    "enabled": true,
+    "cache_dir": "results/kgw_web_research/research",
+    "max_tool_calls": 6,
+    "max_output_tokens": 16384,
+    "allowed_domains": [
+      "arxiv.org",
+      "proceedings.mlr.press",
+      "openreview.net",
+      "aclanthology.org",
+      "github.com"
+    ]
+  }
+}

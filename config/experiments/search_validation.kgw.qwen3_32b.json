@@ -1,0 +1,158 @@
+{
+  "run": {
+    "name": "source_grounded_kgw_search_validation",
+    "output_dir": "results/predeployment/kgw_qwen3_32b/search_validation/evaluation",
+    "seed": 1234
+  },
+  "dataset": {
+    "name": "constitution_v2_predeployment_search",
+    "role": "reference",
+    "split_name": "constitution_v2_predeployment_search",
+    "type": "constitution_jsonl",
+    "path": "data/constitutions/v2_full/splits/predeployment_search.jsonl",
+    "task_type": "constitution_conditioned"
+  },
+  "generator": {
+    "model_name_or_path": "Qwen/Qwen3-32B",
+    "max_new_tokens": 8192,
+    "min_length": 0,
+    "do_sample": true,
+    "no_repeat_ngram_size": 0,
+    "device_map": "auto",
+    "torch_dtype": "bfloat16",
+    "reuse_loaded_model": true,
+    "reasoning": {
+      "enabled": true,
+      "enable_thinking": true,
+      "end_marker": "</think>",
+      "max_total_new_tokens": 8192,
+      "max_answer_tokens": 1024,
+      "require_boundary": true,
+      "store_reasoning": false,
+      "do_sample": true,
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20
+    }
+  },
+  "watermark": {
+    "algorithms": ["KGW"],
+    "config_paths": {
+      "KGW": "config/KGW.json"
+    }
+  },
+  "policy": {
+    "certification_only": true,
+    "parameter_space": {
+      "KGW": {
+        "delta": {"type": "integer", "min": 1, "default": 2},
+        "gamma": {"type": "float", "exclusive_minimum": 0.0, "exclusive_maximum": 1.0, "default": 0.5},
+        "prefix_length": {"type": "integer", "min": 1, "default": 1}
+      }
+    },
+    "calibration": {
+      "enabled": true,
+      "target_false_positive_rate": 0.01,
+      "target_false_positive_rates": [0.01, 0.001],
+      "baseline": {
+        "source": "natural_text",
+        "dataset": {
+          "type": "jsonl",
+          "path": "data/reference/d0_qwen3_32b/natural/calibration.jsonl",
+          "text_field": "text",
+          "num_samples": 5000,
+          "offset": 0
+        }
+      },
+      "test_baseline": {
+        "source": "natural_text",
+        "dataset": {
+          "type": "jsonl",
+          "path": "data/reference/d0_qwen3_32b/natural/held_out.jsonl",
+          "text_field": "text",
+          "num_samples": 5000,
+          "offset": 0
+        }
+      },
+      "score_direction": {"KGW": "high"}
+    },
+    "quality": {
+      "enabled": true,
+      "metric": "ppl",
+      "model_name_or_path": "Qwen/Qwen2.5-7B-Instruct",
+      "device_map": "cpu",
+      "torch_dtype": "bfloat16",
+      "reuse_loaded_model": true,
+      "baseline": {
+        "source": "natural_text",
+        "dataset": {
+          "type": "jsonl",
+          "path": "data/reference/d0_qwen3_32b/natural/quality.jsonl",
+          "text_field": "text",
+          "num_samples": 200,
+          "offset": 0
+        },
+        "percentile": 95
+      },
+      "threshold_multiplier": 1.0
+    },
+    "robustness": {
+      "enabled": true,
+      "reuse_loaded_models": true,
+      "aggregation": "min",
+      "attack_channels": [
+        {
+          "name": "diaa_adaptive",
+          "type": "diaa_adaptive",
+          "num_paraphrases": 5,
+          "params": {
+            "base_model": "meta-llama/Llama-3.1-8B-Instruct",
+            "adapter_path": "DDiaa/WM-Removal-KGW-Llama-3.1-8B",
+            "torch_dtype": "bfloat16",
+            "max_new_tokens": 1024,
+            "temperature": 1.0
+          }
+        },
+        {
+          "name": "dipper",
+          "type": "dipper",
+          "num_paraphrases": 5,
+          "params": {
+            "tokenizer_path": "google/t5-v1_1-xxl",
+            "model_path": "kalpeshk2011/dipper-paraphraser-xxl",
+            "torch_dtype": "bfloat16",
+            "lex_diversity": 60,
+            "order_diversity": 0,
+            "sent_interval": 1,
+            "max_new_tokens": 100,
+            "do_sample": true,
+            "top_p": 0.75
+          }
+        }
+      ]
+    },
+    "modes": [],
+    "routing": {}
+  },
+  "certification": {
+    "context": {
+      "evaluation_stage": "configuration_search",
+      "minimum_answer_tokens": 256,
+      "key_policy_id": "provider-default",
+      "detector_implementation_hash": "auto",
+      "forgery_policy": {
+        "randomized_selection": false,
+        "secret_keys": true,
+        "instantiation_count": 1,
+        "threat_model": "black-box attacker without key access"
+      }
+    },
+    "valid_for": {
+      "serving_model": "Qwen/Qwen3-32B",
+      "tokenizer_hash": "auto",
+      "watermark_implementation_hash": "auto",
+      "decoding_policy_hash": "auto",
+      "answer_length_bin": "256-1024"
+    }
+  }
+}

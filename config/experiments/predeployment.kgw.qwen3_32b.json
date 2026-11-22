@@ -1,0 +1,73 @@
+{
+  "max_iterations": 3,
+  "algorithms": [
+    {
+      "name": "KGW",
+      "source_paths": [
+        "watermark/kgw/kgw.py",
+        "watermark/kgw/__init__.py",
+        "watermark/base.py"
+      ],
+      "config_paths": [
+        "config/KGW.json"
+      ]
+    }
+  ],
+  "parameter_spaces": {
+    "KGW": {
+      "delta": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "gamma": {
+        "type": "float",
+        "exclusive_minimum": 0.0,
+        "exclusive_maximum": 1.0
+      },
+      "prefix_length": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  },
+  "datasets": {
+    "reference": {
+      "role": "reference",
+      "path": "data/constitutions/v2_full/splits/predeployment_search.jsonl",
+      "split_name": "constitution_v2_predeployment_search"
+    },
+    "test": {
+      "role": "test",
+      "path": "data/constitutions/v2_full/splits/test.jsonl",
+      "split_name": "constitution_v2_test"
+    }
+  },
+  "fixed_baselines": [
+    {
+      "name": "fixed_kgw_gamma025_delta4_ctx3",
+      "algorithm": "KGW",
+      "parameters": {
+        "gamma": 0.25,
+        "delta": 4,
+        "prefix_length": 3
+      }
+    },
+    {
+      "name": "fixed_kgw_gamma05_delta2_ctx1",
+      "algorithm": "KGW",
+      "parameters": {
+        "gamma": 0.5,
+        "delta": 2,
+        "prefix_length": 1
+      }
+    }
+  ],
+  "metadata": {
+    "provider_model": "Qwen/Qwen3-32B",
+    "verification_agent": "openai/gpt-5.6-sol",
+    "reference_evaluation_config": "config/experiments/search_validation.kgw.qwen3_32b.json",
+    "final_validation_config": "config/experiments/final_validation.kgw.qwen3_32b.json",
+    "robustness_aggregation": "minimum across DIAA-adaptive and DIPPER",
+    "selection_note": "Only the fixed search split may enter the three-iteration loop; final validation and held-out test results cannot update configurations."
+  }
+}
