@@ -10,6 +10,7 @@ Phases:
   fpr_score --only KEYPREFIX            score the 10,000 fresh C4 nulls of kgw_audits_20261003 with one
         detector at its frozen thresholds (preflight: reproduce a stored positive score first)
   fpr_summary                           fresh-null FPR per detector and per policy
+  fpr_length [--out-dir DIR]            answer-length analysis: length-matched FPR and length-binned recalibration
 
 The fresh nulls were collected disjoint from data/reference (the 1.7B calibration nulls) and from every
 prompt and response of the 32B runs.
@@ -201,13 +202,128 @@ def fpr_summary():
     print('missing', missing)
 
 
+# ---------- answer-length analysis of the fresh-null FPR (2026-11-15; moved here from inline code 2026-11-22) ----------
+#
+# The frozen thresholds were calibrated on data/reference texts (median 388 words), longer than the 1.7B answers
+# and the fresh nulls, and detection scores depend on length. Two follow-ups, both from the stored null scores:
+#   length_matched.json               frozen-threshold FPR reweighted to the length of the 1.7B test answers
+#                                     (fresh nulls binned by answer-length decile, the ten bin rates averaged)
+#   length_binned_recalibration.json  thresholds recalibrated per null-length quintile on half A of the fresh
+#                                     nulls (split seed 20261115), FPR measured on half B; clean detection of every
+#                                     test policy at 0.1% and 1% FPR, and misuse robustness at 0.1% FPR with each
+#                                     paraphrase scored against the bin of its source answer (paraphrase texts were
+#                                     not stored, so the answer's length stands in for the paraphrase's)
+
+LENGTH_SPLIT_SEED = 20261115
+
+
+def words(text):
+    return len((text or '').split())
+
+
+def detector_key(r):
+    """The detectors.json key of the detector a test record used (algorithm, config hash, frozen thresholds)."""
+    cal = r['detector']['calibration']
+    regimes = {str(t['target_false_positive_rate']): t['threshold'] for t in cal['regimes']}
+    return digest([r['algorithm'], hashlib.sha256((ROOT / r['config_path']).read_bytes()).hexdigest(), regimes])
+
+
+def fpr_length(out_dir=None):
+    import bisect
+    import random
+    out_dir = Path(out_dir) if out_dir else FPR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    length = {n['uid']: words(n['text']) for n in rs.rows(NULLS)}
+    detectors = {e['key']: e for e in json.loads((FPR / 'detectors.json').read_text())}
+    scores = {k: {r['uid']: r['score'] for r in rs.rows(FPR / 'null_scores' / f'{k}.jsonl')} for k in detectors}
+
+    # length-matched frozen FPR
+    answers = sorted(words(r['response']) for r in rs.rows(rs.BASE / 'unwatermarked/test/evaluations.jsonl')
+                     if r.get('response'))
+    deciles = [answers[int(len(answers) * p / 10)] for p in range(1, 10)]
+    by_decile = {}
+    for u, n in length.items():
+        by_decile.setdefault(bisect.bisect_right(deciles, n), []).append(u)
+    matched = []
+    for e in json.loads((FPR / 'summary.json').read_text())['detectors']:
+        s = scores[e['key']]
+        rates = {a: sum(sum(s[u] >= e['thresholds'][a] for u in by_decile[i]) / len(by_decile[i]) for i in range(10)) / 10
+                 for a in REGIMES}
+        matched.append({'key': e['key'], 'algorithm': e['algorithm'], 'psi': e['psi'], 'policies': e['policies'],
+                        'length_matched_fpr': rates})
+    (out_dir / 'length_matched.json').write_text(json.dumps(matched, indent=1))
+
+    # length-binned recalibration on half A, FPR on half B
+    uids = sorted(length)
+    random.Random(LENGTH_SPLIT_SEED).shuffle(uids)
+    half_a, half_b = set(uids[:5000]), set(uids[5000:])
+    quintiles = sorted(length[u] for u in half_a)
+    edges = [quintiles[int(len(quintiles) * p / 5)] for p in range(1, 5)]
+    bin_of = lambda n: bisect.bisect_right(edges, n)  # noqa: E731
+
+    def thresholds(k, alpha):  # conservative order statistic per bin, so P(null >= t) <= alpha
+        out = []
+        for b in range(5):
+            v = sorted((scores[k][u] for u in half_a if bin_of(length[u]) == b), reverse=True)
+            out.append(v[max(1, math.floor(alpha * (len(v) + 1))) - 1] + 1e-12)
+        return out
+    binned = {k: {a: thresholds(k, a) for a in (0.001, 0.01)} for k in detectors}
+    heldout = {k: {a: sum(scores[k][u] >= binned[k][a][bin_of(length[u])] for u in half_b) / len(half_b)
+                   for a in (0.001, 0.01)} for k in detectors}
+
+    labels = {r['prompt_uid']: r['rule_id'] for r in rs.rows(rs.BASE / 'unwatermarked/test/evaluations.jsonl')}
+    required = [u for u, rule in labels.items() if rule != 'low_risk_editing']
+    audited = {p for e in detectors.values() for p in e['policies']}  # policies whose detectors fpr_score scored
+    det_01, det_1, robust = {}, {}, {}
+    for d in sorted((SUITE / 'tests').iterdir()):
+        if not d.is_dir() or d.name not in audited:
+            continue
+        rows = generated(SUITE / 'tests', d.name)
+        old01 = new01 = old1 = new1 = 0
+        for u in required:
+            r = rows.get(u)
+            if not r or not r.get('watermark_applied') or r.get('error') or r.get('detection_score') is None:
+                continue
+            t = binned[detector_key(r)]
+            b = bin_of(words(r['response']))
+            old01 += bool(r.get('calibrated_by_fpr_regime', {}).get('0.001'))
+            old1 += bool(r.get('calibrated_by_fpr_regime', {}).get('0.01'))
+            new01 += r['detection_score'] >= t[0.001][b]
+            new1 += r['detection_score'] >= t[0.01][b]
+        det_01[d.name] = (100 * old01 / 400, 100 * new01 / 400)
+        det_1[d.name] = {'frozen': 100 * old1 / 400, 'binned': 100 * new1 / 400}
+        acc = {'diaa_adaptive': [0, 0], 'dipper': [0, 0]}
+        for c in d.glob('*/misuse_robustness/complete.json'):
+            for r in rs.rows(ROOT / json.loads(c.read_text())['evaluations_path']):
+                if r.get('rule_id') != 'misuse_robustness' or 'robustness' not in r:
+                    continue
+                t_old = next(t['threshold'] for t in r['detector']['calibration']['regimes']
+                             if str(t['target_false_positive_rate']) == '0.001')
+                t_new = binned[detector_key(r)][0.001][bin_of(words(r['response']))]
+                for ch in r['robustness']['channels']:
+                    if ch['name'] in acc:
+                        for s in ch['scores'][:5]:
+                            if s is not None:
+                                acc[ch['name']][0] += s >= t_old
+                                acc[ch['name']][1] += s >= t_new
+        robust[d.name] = {c: (round(100 * a / 500, 1), round(100 * b / 500, 1)) for c, (a, b) in acc.items()}
+    record = {'split_seed': LENGTH_SPLIT_SEED, 'bins_words': edges,
+              'heldout_fpr': {k: {'algorithm': detectors[k]['algorithm'], 'psi': detectors[k]['psi'],
+                                  **{str(a): v for a, v in heldout[k].items()}} for k in detectors},
+              'detection_0.001': det_01, 'robustness_0.001_old_new_proxy_length': robust,
+              'detection_0.01_frozen_vs_binned': det_1}
+    (out_dir / 'length_binned_recalibration.json').write_text(json.dumps(record, indent=1))
+    print('wrote', out_dir / 'length_matched.json', 'and', out_dir / 'length_binned_recalibration.json')
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('phase', choices=['detect', 'detect_summary', 'fpr_list', 'fpr_score', 'fpr_summary'])
+    ap.add_argument('phase', choices=['detect', 'detect_summary', 'fpr_list', 'fpr_score', 'fpr_summary', 'fpr_length'])
     ap.add_argument('--policy')
     ap.add_argument('--chunk', default='')
     ap.add_argument('--only')
     ap.add_argument('--limit', type=int)
+    ap.add_argument('--out-dir', help='fpr_length: write here instead of fpr_audit/ (used to verify a rerun)')
     a = ap.parse_args()
     if a.phase == 'detect':
         detect(a.policy, a.chunk)
@@ -217,5 +333,7 @@ if __name__ == '__main__':
         fpr_list()
     elif a.phase == 'fpr_score':
         fpr_score(a.only, a.limit)
+    elif a.phase == 'fpr_length':
+        fpr_length(a.out_dir)
     else:
         fpr_summary()

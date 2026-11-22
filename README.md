@@ -353,6 +353,7 @@ set `REBUTTAL_SUITE=rebuttal_1b_20261109` for every command below.
 | Search baselines | `rebuttal_suite.py optimizer --method {random,bayesian,heuristic} --seed {1,2,3}` | random search, Bayesian optimization and the heuristic over the same budget |
 | Test passes | `rebuttal_suite.py test --policy <name> --chunk i/n`, then `summarize --policy <name>` | test results for fixed defaults, the hand policy, every searcher and both agents |
 | Fresh FPR audit | `rebuttal_followup_1b.py fpr_list`, `fpr_score --only <key>`, `fpr_summary` | false positives of every deployed detector on 10,000 fresh C4 texts |
+| Answer-length FPR analysis | `rebuttal_followup_1b.py fpr_length` | FPR reweighted to answer length, and thresholds recalibrated per length bin (detection and robustness under them) |
 | Hyperparameter sweeps | `sweep_1b.py run|nulls|summarize|plot --algorithm {KGW,Unigram,SynthID}` | detection, DIAA robustness and quality over each algorithm's grid |
 | Search + agent | `mixed_sweep_agent.py split|evidence|select --seed K|heldout` | the agent selecting among measured sweep configurations |
 
